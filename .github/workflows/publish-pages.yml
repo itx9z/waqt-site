@@ -1,9 +1,10 @@
-name: Publish public site snapshot
+name: Publish verified standalone site
 on:
   push:
     branches: [main]
   workflow_dispatch:
-permissions: {}
+permissions:
+  contents: read
 concurrency:
   group: pages
   cancel-in-progress: false
@@ -13,17 +14,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 6
     steps:
-      - name: Download and verify public assets
-        shell: bash
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify and unpack bundled public assets
         run: |
           set -euo pipefail
-          base='https://itx9z.github.io/waqt-focus-timer'
-          for asset in index.html style.css app.mjs engine.mjs storage.mjs views.mjs i18n.mjs audio.mjs manifest.webmanifest sw.js icons/app-192.png icons/app-512.png icons/apple-touch.png icons/maskable-512.png fonts/arabic.woff2 fonts/inter.woff2; do
-            mkdir -p "site/$(dirname "$asset")"
-            status="$(curl -fsS --retry 2 --retry-max-time 25 --max-time 12 --proto '=https' -o "site/$asset" -w '%{http_code}' "$base/$asset")"
-            [[ "$status" == 200 && -s "site/$asset" ]]
-          done
-          grep -Fq 'cache.addAll' site/sw.js && grep -Fq './sw.js' site/app.mjs && python -m json.tool site/manifest.webmanifest >/dev/null
+          echo '7cbb7ea002f99e5414c121591ac4d72492fab7009c4a232deb57d18eea6c6291  waqt-public-assets.zip' | sha256sum -c -
+          unzip -q waqt-public-assets.zip -d site
+          test -s site/index.html
       - uses: actions/upload-pages-artifact@v4
         with:
           path: site
