@@ -23,6 +23,35 @@ jobs:
           echo '7cbb7ea002f99e5414c121591ac4d72492fab7009c4a232deb57d18eea6c6291  waqt-public-assets.zip' | sha256sum -c -
           unzip -q waqt-public-assets.zip -d site
           test -s site/index.html
+      - name: Add project link preview
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          page = Path('site/index.html')
+          html = page.read_text(encoding='utf-8')
+          head, separator, body = html.partition('</head>')
+          assert separator, "Missing head in index.html"
+          head = re.sub(r'<meta\s+(?:property|name)=["\x27](?:og:|twitter:)[^"\x27]+["\x27][^>]*>\s*', '', head, flags=re.I)
+          card = '''
+          <meta property="og:type" content="website">
+          <meta property="og:locale" content="ar_SA">
+          <meta property="og:url" content="https://waqt.it9.qd.je/">
+          <meta property="og:title" content="وَقت | Waqt">
+          <meta property="og:description" content="مؤقت تركيز وتنظيم جلسات المذاكرة.">
+          <meta property="og:image" content="https://it9.qd.je/preview-waqt.jpg">
+          <meta property="og:image:type" content="image/jpeg">
+          <meta property="og:image:width" content="1200">
+          <meta property="og:image:height" content="630">
+          <meta property="og:image:alt" content="وَقت | Waqt">
+          <meta name="twitter:card" content="summary_large_image">
+          <meta name="twitter:title" content="وَقت | Waqt">
+          <meta name="twitter:description" content="مؤقت تركيز وتنظيم جلسات المذاكرة.">
+          <meta name="twitter:image" content="https://it9.qd.je/preview-waqt.jpg">
+          <meta name="twitter:image:alt" content="وَقت | Waqt">
+          '''
+          page.write_text(head.rstrip() + card + separator + body, encoding='utf-8')
+          PY
       - uses: actions/upload-pages-artifact@v4
         with:
           path: site
